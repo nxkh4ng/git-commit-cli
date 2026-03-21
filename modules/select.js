@@ -1,5 +1,6 @@
 import readline from "node:readline";
 import { ansi } from "./ansi.js";
+import { color } from "./color.js";
 
 export async function select({ message, choices }) {
     return new Promise((resolve) => {
@@ -16,20 +17,26 @@ export async function select({ message, choices }) {
                 output += ansi.moveUp(linesRendered);
             }
 
+            // Question
             output += ansi.moveToCol0 + ansi.clearLine;
-            output += `${ansi.yellow(`? ${message}`)}\n`;
+            output += `${ansi.fg(color.warning, `? ${message}`)}\n`;
 
+            // Header
+            output += ansi.moveToCol0 + ansi.clearLine;
+            output += `${ansi.fg(color.success, `# ${choices[selectedIndex].hint}`)}\n`;
+
+            // Choice list
             choices.forEach((choice, i) => {
                 output += ansi.moveToCol0 + ansi.clearLine;
                 if (i === selectedIndex) {
-                    output += `${ansi.cyan(`> ${choice.label}`)} - ${ansi.dim(ansi.italic(choice.hint))}\n`;
+                    output += `${ansi.fg(color.info, `█ ${choice.label}`)}\n`;
                 } else {
                     output += `  ${choice.label}\n`;
                 }
             });
 
             process.stdout.write(output);
-            linesRendered = choices.length + 1;
+            linesRendered = choices.length + 2; // +1 question, +1 header
         }
 
         function done() {
@@ -39,13 +46,13 @@ export async function select({ message, choices }) {
             let output = ansi.moveUp(linesRendered);
             output += ansi.moveToCol0 + ansi.clearLine;
             output +=
-                `${ansi.green(`✓ ${message}`)} ` +
+                `${ansi.fg(color.success, `✓ ${message}`)} ` +
                 `${choices[selectedIndex].label}\n`;
 
-            for (let i = 0; i < choices.length; i++) {
+            for (let i = 0; i < choices.length + 1; i++) {
                 output += ansi.moveToCol0 + ansi.clearLine + "\n";
             }
-            output += ansi.moveUp(choices.length);
+            output += ansi.moveUp(choices.length + 1);
 
             process.stdout.write(output);
             resolve(choices[selectedIndex].value);
@@ -63,9 +70,9 @@ export async function select({ message, choices }) {
                 render();
             } else if (key.name === "return") {
                 done();
-            } else if ((key.ctrl && key.name === "c") || key.name === "q") {
+            } else if (key.ctrl && key.name === "c") {
                 process.stdin.setRawMode(false);
-                process.stdout.write(`${ansi.red("✕ Cancelled!")}`);
+                process.stdout.write(`${ansi.fg(color.error, "✕ Cancelled!")}`);
                 process.exit(0);
             }
         }

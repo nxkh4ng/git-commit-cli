@@ -1,5 +1,6 @@
 import readline from "node:readline/promises";
 import { ansi } from "./ansi.js";
+import { color } from "./color.js";
 
 export async function text({ message, placeholder = "", validate }) {
     const rl = readline.createInterface({
@@ -8,32 +9,32 @@ export async function text({ message, placeholder = "", validate }) {
     });
 
     rl.on("SIGINT", () => {
-        process.stdout.write(`\n${ansi.red("✕ Cancelled!")}\n`);
+        process.stdout.write(`\n${ansi.fg(color.error, "✕ Cancelled!")}\n`);
         rl.close();
         process.exit(0);
     });
 
-    const hint = placeholder
-        ? `${ansi.dim(`${ansi.italic(placeholder)}`)}`
-        : "";
+    const hint = placeholder ? `${ansi.fg(color.dim, `${placeholder}`)}` : "";
     let errorMsg = "";
 
     while (true) {
         if (errorMsg) {
-            process.stdout.write(`${ansi.red(`✕ ${errorMsg}`)}\n`);
+            process.stdout.write(`${ansi.fg(color.error, `✕ ${errorMsg}`)}\n`);
         }
 
         const question =
             hint.length > 0
-                ? `${ansi.yellow(`? ${message}`)} ${hint} `
-                : `${ansi.yellow(`? ${message}`)} `;
+                ? `${ansi.fg(color.warning, `? ${message}`)} ${hint} `
+                : `${ansi.fg(color.warning, `? ${message}`)} `;
 
         let value;
         try {
             value = (await rl.question(question)).trimEnd();
         } catch (error) {
             if (error.code === "ABORT_ERR") {
-                process.stdout.write(`\n${ansi.red("✕ Cancelled!")}\n`);
+                process.stdout.write(
+                    `\n${ansi.fg(color.error, "✕ Cancelled!")}\n`,
+                );
                 rl.close();
                 process.exit(0);
             }
@@ -54,10 +55,10 @@ export async function text({ message, placeholder = "", validate }) {
         }
 
         const display =
-            value.length === 0
-                ? `${ansi.dim(`${ansi.italic("skipped")}`)}`
-                : value;
-        process.stdout.write(`${ansi.green(`✓ ${message}`)} ${display}\n`);
+            value.length === 0 ? `${ansi.fg(color.dim, "skipped")}` : value;
+        process.stdout.write(
+            `${ansi.fg(color.success, `✓ ${message}`)} ${display}\n`,
+        );
         rl.close();
         return value;
     }
